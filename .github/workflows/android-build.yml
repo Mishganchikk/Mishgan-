@@ -7,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +22,29 @@ jobs:
 
       - name: Extract project
         run: unzip -o Mishgan_project_for_GitHub.zip -d .
+
+      - name: Fix Java and Kotlin versions
+        working-directory: MishganAndroid/app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build.gradle.kts")
+          s = p.read_text()
+          marker = "    buildFeatures { compose = true }"
+          addition = """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """
+          if marker not in s:
+              raise SystemExit("Could not find buildFeatures marker")
+          if 'jvmTarget = "17"' not in s:
+              s = s.replace(marker, addition + marker)
+              p.write_text(s)
+          PY
 
       - name: Build APK
         working-directory: MishganAndroid
